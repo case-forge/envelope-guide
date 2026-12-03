@@ -6,9 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ENVELOPES, DEFAULT_ENVELOPE, LEGACY_ENVELOPE_IDS, resolveEnvelopeId, foldMarks, MM,
-  effectiveLogoSize, mastheadBottom, mastheadBaselines,
+  mastheadBaselines,
 } from '../static/js/envelope-guide/envelopes.js';
-import { jpegOrientation } from '../static/js/envelope-guide/logo.js';
 import { makeLetterhead } from '../static/js/envelope-guide/envelope.js';
 
 // Words and their boxes in millimetres from the top-left of the sheet, read back from the real PDF.
@@ -25,8 +24,8 @@ test('the DIN 5008 presets carry the current standard\'s numbers', () => {
   const b = ENVELOPES['dl-din-5008-b'];
   const a = ENVELOPES['dl-din-5008-a'];
   assert.equal(DEFAULT_ENVELOPE, 'dl-din-5008-b');
-  assert.equal(b.label, 'DL, DIN 5008 Form B');
-  assert.equal(a.label, 'DL, DIN 5008 Form A');
+  assert.equal(b.label, 'DIN 5008 Form B, tri-fold');
+  assert.equal(a.label, 'DIN 5008 Form A, tri-fold');
   assert.deepEqual(b.window, { x: 20, y: 45, w: 85, h: 45 });
   assert.deepEqual(a.window, { x: 20, y: 27, w: 85, h: 45 });
   assert.deepEqual(foldMarks('dl-din-5008-b'), [105, 210]);
@@ -46,8 +45,8 @@ test('the UK, C5 and C4 presets keep their windows and put the addressee 9.5 mm 
     assert.equal(ENVELOPES[id].addressBaseline, 9.5);
     assert.ok(ENVELOPES[id].senderBaseline < ENVELOPES[id].addressBaseline - 3);
   }
-  assert.equal(ENVELOPES.c5.label, 'C5 (162 × 229 mm)');
-  assert.equal(ENVELOPES.c4.label, 'C4 (229 × 324 mm)');
+  assert.equal(ENVELOPES.c5.label, 'C5 (162 × 229 mm), bi-fold');
+  assert.equal(ENVELOPES.c4.label, 'C4 (229 × 324 mm), no fold');
 });
 
 test('older envelope ids saved in history still open on a sensible preset', () => {
@@ -80,19 +79,33 @@ test('every preset draws the sender line inside its window, above the addressee,
   }
 });
 
-test('the DIN presets start the addressee at the standard\'s recipient zone', async () => {
+test('with a sender line the DIN presets start the addressee at the standard\'s recipient zone', async () => {
   for (const [id, zoneTop] of [['dl-din-5008-b', 62.7], ['dl-din-5008-a', 44.7]]) {
-    const words = wordsIn(await makeLetterhead({ envelope: id, addressTo: 'Ms A Sample\n12 Example Road' }));
+    const words = wordsIn(await makeLetterhead({ envelope: id, senderLine: 'A. Solicitors, 1 Example Street', addressTo: 'Ms A Sample\n12 Example Road' }));
     if (!words) return;
     const first = words.find((x) => x.text === 'Ms');
     assert.ok(first.top >= zoneTop - 1 && first.top <= zoneTop + 2, `${id}: text top ${first.top.toFixed(1)} vs zone ${zoneTop}`);
   }
 });
 
+test('with no sender line the address starts at the top of the window, and blank lines push it down a row', async () => {
+  for (const id of ['dl-din-5008-b', 'dl-uk', 'c5', 'c4']) {
+    const env = ENVELOPES[id];
+    const flat = wordsIn(await makeLetterhead({ envelope: id, addressTo: 'Ms A Sample\n12 Example Road' }));
+    if (!flat) return;
+    const t0 = flat.find((x) => x.text === 'Ms').top;
+    assert.ok(t0 >= env.window.y && t0 <= env.window.y + 2.5, `${id}: text top ${t0.toFixed(1)} vs window top ${env.window.y}`);
+    for (const lead of ['\nMs A Sample\n12 Example Road', '   \nMs A Sample\n12 Example Road']) {
+      const pushed = wordsIn(await makeLetterhead({ envelope: id, addressTo: lead }));
+      const t1 = pushed.find((x) => x.text === 'Ms').top;
+      assert.ok(Math.abs(t1 - t0 - env.linePitch) <= 0.6, `${id}: a blank line first moves the address down one row (${(t1 - t0).toFixed(2)} vs ${env.linePitch})`);
+    }
+  }
+});
+
 // ── Characters beyond Western European, overflow, and stored history ─────────
 
 import { isValidEntry } from '../static/js/envelope-guide/history.js';
-import { logoIsUsable } from '../static/js/envelope-guide/envelope.js';
 
 const FONT_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'static', 'fonts', 'liberation-sans');
 const shippedFonts = () => ({
@@ -135,11 +148,16 @@ test('a character no font here has is reported, and the sheet still builds', asy
 test('an address too wide or too tall for the window is reported', async () => {
   const problems = [];
   await makeLetterhead({ envelope: DEFAULT_ENVELOPE,
+    senderLine: 'A. Solicitors, 1 Example Street',
     addressTo: `${'A very long line of an address that cannot possibly fit in the window '.repeat(2)}\n2\n3\n4\n5\n6\n7\n8`,
     onProblems: (p) => problems.push(p) });
   assert.equal(problems[0].tooWide.length, 1);
   assert.equal(problems[0].tooTall, true);
-  assert.equal(problems[0].maxLines, 6, 'DIN 5008 holds six lines');
+  assert.equal(problems[0].maxLines, 6, 'DIN 5008 holds six lines below a sender line');
+  const noSender = [];
+  await makeLetterhead({ envelope: 'dl-uk', addressTo: 'a\nb\nc\nd\ne\nf\ng\nh', onProblems: (p) => noSender.push(p) });
+  assert.equal(noSender[0].maxLines, 8, 'with no sender line the UK window holds eight');
+  assert.equal(noSender[0].tooTall, false);
   const fine = [];
   await makeLetterhead({ envelope: DEFAULT_ENVELOPE, addressTo: 'Ms A Sample\n12 Example Road\nLondon\nN1 1AA', onProblems: (p) => fine.push(p) });
   assert.deepEqual([fine[0].tooWide, fine[0].tooTall], [[], false]);
@@ -152,11 +170,6 @@ test('stored history entries of the wrong shape are dropped, not trusted', () =>
     { id: 'x', timestamp: 1 }, { id: 'x', timestamp: 1, fields: [] }, { id: 7, timestamp: 1, fields: {} }]) {
     assert.equal(isValidEntry(bad), false, JSON.stringify(bad));
   }
-});
-
-test('a logo that is not really a PNG or JPEG is refused', async () => {
-  assert.equal(await logoIsUsable(new TextEncoder().encode('this is text pretending to be a picture'), 'png'), false);
-  assert.equal(await logoIsUsable(new Uint8Array([1, 2, 3]), 'jpg'), false);
 });
 
 test('the envelope size picked last is remembered, and a blocked store gives none', async () => {
@@ -178,8 +191,8 @@ test('clearAll removes every saved envelope and nothing else', async () => {
   globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
   try {
     const { saveEntry, listEntries, clearAll } = await import('../static/js/envelope-guide/history.js');
-    saveEntry({ action: 'downloaded', label: 'A', hadLogo: false, fields: { addressTo: 'Ms A' } });
-    saveEntry({ action: 'printed', label: 'B', hadLogo: false, fields: { addressTo: 'Mr B' } });
+    saveEntry({ action: 'downloaded', label: 'A', fields: { addressTo: 'Ms A' } });
+    saveEntry({ action: 'printed', label: 'B', fields: { addressTo: 'Mr B' } });
     assert.equal(listEntries().length, 2);
     clearAll();
     assert.deepEqual(listEntries(), []);
@@ -187,24 +200,9 @@ test('clearAll removes every saved envelope and nothing else', async () => {
   } finally { delete globalThis.localStorage; }
 });
 
-// A 2 x 2 PNG, enough to embed as a logo.
-const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQIW2P8z8DwHwYYGBgYGGAAAAcQAwCkbfqXAAAAAElFTkSuQmCC', 'base64'));
-
-test('the letterhead stays above the address window: DIN Form A shrinks the logo and pulls the masthead up', async () => {
-  assert.equal(mastheadBottom('dl-din-5008-a'), 26);
-  assert.equal(effectiveLogoSize('dl-din-5008-a', 16), 12);
-  assert.equal(effectiveLogoSize('dl-din-5008-a', 30), 12);
-  assert.equal(effectiveLogoSize('dl-din-5008-b', 16), 16);
-  assert.equal(effectiveLogoSize('dl-din-5008-b', 30), 30);
-  assert.equal(effectiveLogoSize('dl-uk', 99), 30, 'requested sizes are limited to 30 mm');
+test('the letterhead stays above the address window: DIN Form A pulls the masthead up', () => {
   assert.deepEqual(mastheadBaselines('dl-din-5008-a'), { firm: 19, strapline: 24 });
   assert.deepEqual(mastheadBaselines('dl-din-5008-b'), { firm: 22, strapline: 29 });
-  const a = [];
-  await makeLetterhead({ envelope: 'dl-din-5008-a', firmName: 'A. Solicitors', strapline: 'Family and children law', addressTo: 'Ms A\nB', logo: { bytes: PNG, type: 'png' }, logoSizeMm: 16, onProblems: (p) => a.push(p) });
-  assert.deepEqual(a[0].logoScaled, { from: 16, to: 12 });
-  const b = [];
-  await makeLetterhead({ envelope: 'dl-din-5008-b', firmName: 'A. Solicitors', addressTo: 'Ms A\nB', logo: { bytes: PNG, type: 'png' }, logoSizeMm: 16, onProblems: (p) => b.push(p) });
-  assert.equal(b[0].logoScaled, null);
 });
 
 test('in the rendered PDF nothing of the masthead reaches into the Form A address window', async (t) => {
@@ -237,46 +235,26 @@ test('Print follows the guides checkbox exactly like Download and the preview', 
   assert.ok(!/showGuides:\s*true/.test(app), 'no output forces the guides on');
 });
 
-test('a JPEG logo with an EXIF orientation is recognised so it can be turned upright', () => {
-  const jpeg = (orientation, little = true) => {
-    const u16 = (v) => (little ? [v & 255, v >> 8] : [v >> 8, v & 255]);
-    const u32 = (v) => (little ? [v & 255, (v >> 8) & 255, 0, 0] : [0, 0, (v >> 8) & 255, v & 255]);
-    const tiff = [...(little ? [0x49, 0x49] : [0x4d, 0x4d]), ...u16(42), ...u32(8), ...u16(1), ...u16(0x0112), ...u16(3), ...u32(1), ...u16(orientation), 0, 0, ...u32(0)];
-    const body = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
-    const len = body.length + 2;
-    return Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, len >> 8, len & 255, ...body, 0xff, 0xd9]);
-  };
-  for (let o = 1; o <= 8; o++) {
-    assert.equal(jpegOrientation(jpeg(o, true)), o);
-    assert.equal(jpegOrientation(jpeg(o, false)), o);
-  }
-  assert.equal(jpegOrientation(jpeg(9)), 1, 'an invalid value means upright');
-  assert.equal(jpegOrientation(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])), 1);
-  assert.equal(jpegOrientation(new Uint8Array([1, 2, 3])), 1);
-  assert.equal(jpegOrientation(PNG), 1);
-});
-
 test('a damaged saved entry restores safely: types are coerced, choices restricted, text cut to its limit', async () => {
   const { cleanFields, FIELD_LIMITS } = await import('../static/js/envelope-guide/history.js');
-  const c = cleanFields({ envelope: { x: 1 }, firmName: 42, addressTo: 'x'.repeat(50000), logoShape: 'x"]', logoSizeMm: 'big', accent: 'red', showGuides: 'yes', footerLines: null });
+  const c = cleanFields({ envelope: { x: 1 }, firmName: 42, addressTo: 'x'.repeat(50000), accent: 'red', showGuides: 'yes', footerLines: null });
   assert.equal(c.envelope, '');
   assert.equal(c.firmName, '');
   assert.equal(c.addressTo.length, FIELD_LIMITS.addressTo);
-  assert.equal(c.logoShape, 'square');
-  assert.equal(c.logoSizeMm, 16);
-  assert.equal(c.accent, '#1a4f8c');
-  assert.equal(c.showGuides, false);
+  assert.equal('logoShape' in c || 'logoSizeMm' in c, false, 'there is no logo any more');
+  assert.equal('accent' in c, false, 'there is no accent colour any more');
+  assert.equal(c.showWindowGuide, false);
+  assert.equal(c.showFoldGuides, false);
+  const legacy = cleanFields({ showGuides: true });
+  assert.deepEqual([legacy.showWindowGuide, legacy.showFoldGuides], [true, true], 'an entry saved before the split restores both guides');
   assert.equal(c.footerLines, '');
-  assert.equal(cleanFields(undefined).logoShape, 'square');
-  assert.equal(cleanFields({ logoShape: 'circle', logoSizeMm: 99 }).logoSizeMm, 30);
   const store = new Map();
   globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
   try {
     const { saveEntry, listEntries } = await import('../static/js/envelope-guide/history.js');
-    saveEntry({ action: 'printed', label: 'L'.repeat(9999), hadLogo: false, fields: { addressTo: 'z'.repeat(500000), logoShape: '"]' } });
+    saveEntry({ action: 'printed', label: 'L'.repeat(9999), fields: { addressTo: 'z'.repeat(500000)} });
     const [entry] = listEntries();
     assert.ok(JSON.stringify([...store.values()]).length < 6000, 'an oversized entry is stored cut down, not whole');
-    assert.equal(entry.fields.logoShape, 'square');
     assert.ok(entry.label.length <= 200);
   } finally { delete globalThis.localStorage; }
 });

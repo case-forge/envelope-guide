@@ -1,7 +1,7 @@
 /**
  * Envelope Guide's error codes. Every error the page shows carries one, after its message and in the bug report, so
- * a report points straight at the place that raised it: `EG-<AREA>-<NN>`, where the area is LOGO (the logo file),
- * PREVIEW (the live preview), DOWNLOAD, PRINT or PAGE (anything no handler caught).
+ * a report points straight at the place that raised it: `EG-<AREA>-<NN>`, where the area is PREVIEW (the live
+ * preview), DOWNLOAD, PRINT or PAGE (anything no handler caught). LOGO codes belong to the logo, which has been removed.
  *
  * A code never changes meaning once it is given out; one that is no longer raised moves to RETIRED_CODES and is never
  * used for anything else. Each code is raised from exactly one place. A code is a fixed string in the source: nothing
@@ -22,7 +22,7 @@ export const ERROR_CODES = Object.freeze({
 });
 
 /** Codes no longer raised. Each keeps its meaning above and is never given to anything else. */
-export const RETIRED_CODES = Object.freeze([]);
+export const RETIRED_CODES = Object.freeze(['EG-LOGO-01', 'EG-LOGO-02', 'EG-LOGO-03']);
 
 const FORMAT = /^EG-[A-Z]{2,8}-\d{2}$/;
 

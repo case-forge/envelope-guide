@@ -7,7 +7,7 @@
  * this hook maps those specifiers onto the files (and '/js/shared/x.js', the
  * site's shared scripts such as the EXIF orientation module, onto
  * static/js/shared/). Nothing is copied and nothing is rewritten:
- * any Node consumer (the tests, the command line tool) imports public/js/*.js
+ * any Node consumer (the tests) imports public/js/*.js
  * directly, byte for byte as it ships, and so gets exactly one instance of the
  * PDF library.
  * Two instances of one library make every `instanceof` across the boundary

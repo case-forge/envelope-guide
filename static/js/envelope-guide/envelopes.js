@@ -37,9 +37,9 @@ export const ENVELOPES = {
   'dl-din-5008-b': {
     // DIN 5008 Form B (the 45 mm address field), named as the current
     // edition of the standard names it.
-    label: 'DL, DIN 5008 Form B',
+    label: 'DIN 5008 Form B, tri-fold',
     note: 'The common European window envelope. Address field starts 45 mm down.',
-    fold: 'Tri-fold (three panels)',
+    fold: 'Tri-fold',
     folds: [105, 210],
     window: { x: 20, y: 45, w: 85, h: 45 },
     senderBaseline: 14.6,
@@ -47,9 +47,9 @@ export const ENVELOPES = {
     linePitch: 4.233,
   },
   'dl-din-5008-a': {
-    label: 'DL, DIN 5008 Form A',
+    label: 'DIN 5008 Form A, tri-fold',
     note: 'For a shorter letterhead. Address field starts 27 mm down.',
-    fold: 'Tri-fold (three panels)',
+    fold: 'Tri-fold',
     folds: [87, 192],
     window: { x: 20, y: 27, w: 85, h: 45 },
     senderBaseline: 14.6,
@@ -57,9 +57,9 @@ export const ENVELOPES = {
     linePitch: 4.233,
   },
   'dl-uk': {
-    label: 'DL, UK Common',
+    label: 'DL (110 × 220 mm), tri-fold',
     note: 'The usual UK 110 × 220 mm window position. Not a legal standard (the UK has none), so check against your own stock. Address field starts 47 mm down.',
-    fold: 'Tri-fold (three panels)',
+    fold: 'Tri-fold',
     folds: [99, 198],   // 297 / 3
     window: { x: 20, y: 47, w: 90, h: 40 },
     senderBaseline: 4.2,
@@ -67,9 +67,9 @@ export const ENVELOPES = {
     linePitch: 4.6,
   },
   'c5': {
-    label: 'C5 (162 × 229 mm)',
+    label: 'C5 (162 × 229 mm), bi-fold',
     note: 'The window sits higher because the sheet is only halved.',
-    fold: 'Half-fold',
+    fold: 'Bi-fold',
     folds: [148.5],     // 297 / 2
     window: { x: 20, y: 42, w: 90, h: 40 },
     senderBaseline: 4.2,
@@ -77,9 +77,9 @@ export const ENVELOPES = {
     linePitch: 4.6,
   },
   'c4': {
-    label: 'C4 (229 × 324 mm)',
+    label: 'C4 (229 × 324 mm), no fold',
     note: 'The address sits where it falls on the flat sheet.',
-    fold: 'Unfolded',
+    fold: 'No fold',
     folds: [],
     window: { x: 20, y: 55, w: 90, h: 40 },
     senderBaseline: 4.2,
@@ -87,6 +87,12 @@ export const ENVELOPES = {
     linePitch: 4.6,
   },
 };
+
+/**
+ * Where the first address line sits when there is no sender line: just under the top edge of the window, so the
+ * address starts at the top of the box. With a sender line the preset's own addressBaseline leaves room for it.
+ */
+export const TOP_ADDRESS_BASELINE_MM = 4;
 
 /** The preset a new sheet starts on. */
 export const DEFAULT_ENVELOPE = 'dl-din-5008-b';
@@ -125,23 +131,6 @@ export const MM = 72 / 25.4;
  */
 export function foldMarks(key) {
   return ENVELOPES[resolveEnvelopeId(key)].folds.slice();
-}
-
-/** The masthead (logo, firm name, strapline) starts this far down the sheet, in mm. */
-export const MASTHEAD_TOP = 14;
-
-/** The lowest the masthead may reach, in mm from the top: just above the address window, so nothing of it shows through. */
-export function mastheadBottom(key) {
-  return ENVELOPES[resolveEnvelopeId(key)].window.y - 1;
-}
-
-/**
- * The logo size actually used: the size asked for (8 to 30 mm), made smaller when it would reach into the address
- * window of a preset whose window starts high on the sheet (DIN 5008 Form A, 27 mm). The preview and the PDF both use it.
- */
-export function effectiveLogoSize(key, sizeMm) {
-  const asked = Math.max(8, Math.min(30, Number(sizeMm) || 16));
-  return Math.max(8, Math.min(asked, mastheadBottom(key) - MASTHEAD_TOP));
 }
 
 /** Baselines of the firm name and the strapline, in mm from the top, pulled up when the window starts high. */
