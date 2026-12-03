@@ -7,8 +7,7 @@
  * against the site, and resolving an absolute `/fonts/...`-style fetch() URL
  * against a page origin. Load this
  * with `node --import ./scripts/node-compat.mjs <entry point>` for ANY Node
- * consumer of the browser modules: the test suite (`npm test` imports it) and the
- * command line tool both need it, and neither should carry its own copy.
+ * consumer of the browser modules: the test suite (`npm test` imports it) needs it.
  * See scripts/node-compat-resolve.mjs for the module-resolution half.
  */
 import { register } from 'node:module';

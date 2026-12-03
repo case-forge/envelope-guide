@@ -3,12 +3,7 @@
  * kept in localStorage only. Never uploaded, the same "nothing leaves this
  * device" posture as the rest of the tool; localStorage only means it is
  * *remembered* on this device rather than held in the live form alone.
- *
- * Logo bytes are deliberately NOT stored: a handful of uploaded logos would
- * dominate localStorage's ~5-10MB budget fast, unlike the plain-text fields
- * below (a few hundred bytes each). Restoring an entry that had a logo
- * brings back every other field and flags the gap instead of silently
- * dropping it.
+ * Entries saved while the tool still had a logo carry extra logo fields; they are ignored when read.
  */
 
 const KEY = 'envelope-guide-history-v1';
@@ -28,7 +23,6 @@ const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 /** The saved fields as safe values of the right types: text cut to its limit, a choice restricted to what exists. */
 export function cleanFields(f) {
   const o = f && typeof f === 'object' ? f : {};
-  const size = Number(o.logoSizeMm);
   return {
     envelope: str(o.envelope, 40),
     firmName: str(o.firmName, FIELD_LIMITS.firmName),
@@ -36,17 +30,16 @@ export function cleanFields(f) {
     senderLine: str(o.senderLine, FIELD_LIMITS.senderLine),
     addressTo: str(o.addressTo, FIELD_LIMITS.addressTo),
     footerLines: str(o.footerLines, FIELD_LIMITS.footerLines),
-    showGuides: o.showGuides === true,
-    accent: typeof o.accent === 'string' && /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : '#1a4f8c',
-    logoShape: o.logoShape === 'circle' ? 'circle' : 'square',
-    logoSizeMm: Number.isFinite(size) ? Math.max(8, Math.min(30, size)) : 16,
+    // Entries saved before the guides were split carry one showGuides switch, which stands for both.
+    showWindowGuide: (o.showWindowGuide ?? o.showGuides) === true,
+    showFoldGuides: (o.showFoldGuides ?? o.showGuides) === true,
   };
 }
 
 /**
  * True for a stored entry the page can use: an object with an id, a time and a fields object.
  * Anything else (a null, a string, an entry from a different version of the tool or one edited by
- * hand) is dropped instead of breaking Rewind and Restore for every other entry.
+ * hand) is dropped instead of breaking History and Restore for every other entry.
  */
 export function isValidEntry(e) {
   return !!e && typeof e === 'object' && typeof e.id === 'string' && e.id !== ''
@@ -76,16 +69,15 @@ function writeAll(entries) {
 }
 
 /**
- * @param {{action: 'downloaded'|'printed', label: string, hadLogo: boolean, fields: object}} entry
+ * @param {{action: 'downloaded'|'printed', label: string, fields: object}} entry
  */
-export function saveEntry({ action, label, hadLogo, fields }) {
+export function saveEntry({ action, label, fields }) {
   const entries = readAll();
   const record = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     timestamp: Date.now(),
     action,
     label: label ? String(label).slice(0, 200) : null,
-    hadLogo: !!hadLogo,
     fields: cleanFields(fields),
   };
   entries.unshift(record);

@@ -13,7 +13,7 @@ Runtime libraries (self hosted under static/vendor/ and served from this site; n
 Copyright (c) 2019 Andrew Dillon; fork maintained by Cantoo
 MIT
 
-    The PDF engine: draws the sheet, embeds the logo and the fonts. The packages bundled inside it are listed below;
+    The PDF engine: draws the sheet and embeds the fonts. The packages bundled inside it are listed below;
     the bundle keeps the notices that crypto-js's RIPEMD-160 and counter mode files carry.
 
 @pdf-lib/fontkit 1.1.1: https://github.com/Hopding/fontkit
