@@ -2,7 +2,6 @@
 
 Puts the address block of a letter where a window envelope expects it. It is a web page with a live preview that makes the sheet as a PDF (or prints it). Everything is drawn on your own device: the page sends nothing anywhere.
 
-
 This repository is refreshed as a whole with each release, so a pull request here is applied by hand rather than merged. The tool is live at https://caseforge.uk/envelope-guide/.
 
 ## The envelope presets
@@ -17,9 +16,9 @@ An A4 sheet with the masthead, the sender line, the addressee placed so it shows
 | `c5` | C5 (162 × 229 mm), bi-fold | Bi-fold | 20 mm across, 42 mm down, 90 × 40 mm |
 | `c4` | C4 (229 × 324 mm), no fold | No fold | 20 mm across, 55 mm down, 90 × 40 mm |
 
-The default is `dl-din-5008-b`. DIN 5008 has two address field positions, and the standard's own names for them are the other way round from how many templates label them: Form B puts the field 45 mm down (the common one, and this tool's default), Form A puts it 27 mm down for a shorter letterhead. The UK and ISO presets have no standard behind them (the UK has none), so the addressee sits 9.5 mm into the window, which leaves room for a sheet that rides a little high. The sender line sits inside the window above the address with a rule under it.
+The default is `dl-din-5008-b`. Many templates label the two DIN 5008 forms the wrong way round: Form B puts the address 45 mm down, and Form A puts it 27 mm down. The DL, C5 and C4 presets have no standard behind them, so the address sits 9.5 mm into the window in case the sheet rides a little high.
 
-Text that Helvetica cannot draw (Welsh, Polish, Turkish and similar letters) is drawn in Liberation Sans (SIL Open Font License), fetched only when needed. A character no font has is replaced by `?` and reported, never dropped silently.
+Text that Helvetica cannot draw (Welsh, Polish, Turkish and similar letters) is drawn in Liberation Sans (SIL Open Font License), fetched only when needed. A character no font has is replaced by `?` and reported.
 
 ## Running the site
 
@@ -33,23 +32,15 @@ npm run build     # hugo, then the offline service worker: the site is in public
 
 The site must be served at the root of its own host name, because it addresses its scripts and styles as `/js/...`, `/css/...` and `/vendor/...`. Set the address with `--baseURL` when you build. `static/_headers` carries the Content-Security-Policy the tool is built for (no inline script or style, nothing from another host); Cloudflare Pages and Netlify read it as it is, and any other host should send the same headers.
 
-Offline mode: the service worker `sw.js` stores the page, its scripts, the libraries and the fonts on first visit, so the tool opens and works with the network off. It updates when the site does, taking over on its own at a safe moment (a freshly opened page or a hidden tab, never during a build). `?nosw=1` on the address removes the worker and its caches in that browser; setting `enabled = false` under `[params.offline]` in `hugo.toml` removes it for everyone on the next deploy.
+Offline mode: the tool works with the network off after one visit, and updates itself when the site does. `?nosw=1` on the address removes the offline copy from that browser. To remove it for everyone, set `enabled = false` under `[params.offline]` in `hugo.toml` and deploy.
 
 ## Tests
 
 `npm test` runs the browser modules under Node. The tests that read PDF text or pixels use `pdftotext` and `pdftoppm` when they are installed and skip themselves when they are not.
 
-## Changes since 1.0.0
+## Changes
 
-Version 1.2.0 collects everything changed since the first public snapshot.
-
-- **Look.** The typeface is Inter Tight, self-hosted in weights 400 and 600, with the new palette: an even cool dark ladder, and warm shadows on light. No box has an outline, the icons are Lucide's, and the title card has the same surface as every other box.
-- **Envelope size.** The size you pick last is remembered on this device, so the next visit opens on it.
-- **Errors.** When a preview or a PDF fails, the message now says what the browser reported, with the error code.
-- **Removed.** The command line tool, its JSON request schema, and the logo (the upload, its shape and size, and its place on the sheet). The last release that has them is v1.2.0. The sheet is now the firm name, strapline, sender line, address and footer only.
-- **Guides.** Window guide and Fold guide are separate ticks, and the small edge ticks no longer print when Fold guide is off. Print is the main button, the address starts at the top of the window, and blank lines above it push it down.
-- **Accent.** The accent colour is gone: everything prints in the text colour.
-- **Updates.** A new version applies itself when the page has only just opened or the tab is in the background; otherwise a Reload button is offered, and it works. The reload notice names the file that failed to load.
+See [Releases](https://github.com/case-forge/envelope-guide/releases). The last one with the command line tool, logo upload and accent colour is v1.2.0.
 
 ## Licence
 
