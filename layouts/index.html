@@ -10,9 +10,8 @@
   <section class="lh-hero">
     <h1 class="lh-title">Envelope Guide</h1>
     <p class="lh-sub">
-      Puts your address block where your window envelope expects it. Envelope manufacturers
-      vary by a few millimetres, so the only reliable check is the envelope in your hand.
-      The preview sheet is A4.
+      Lines up the address on your letter with the window in your envelope. Envelopes vary by a few
+      millimetres, so print one and check it before you do the rest. It prints on A4.
     </p>
   </section>
 
@@ -34,7 +33,7 @@
       </label>
 
       <label class="lh-field">
-        <span>Sender line</span>
+        <span>Return address</span>
         <input type="text" id="lh-sender" maxlength="200" placeholder="A. Solicitors, 1 Example Street, London EC1A 1AA">
       </label>
 
@@ -76,8 +75,7 @@
       <div class="lh-paper">
         <canvas id="lh-canvas" role="img" aria-label="Envelope preview"></canvas>
         <div id="lh-noviewer" hidden>
-          <p>The preview could not be drawn. The sheet is still built exactly
-             as these fields describe. Use Download PDF or Print.</p>
+          <p>The preview couldn't be drawn, but your letter will still come out right. Use Download PDF or Print.</p>
           <p id="lh-noviewer-code" class="lh-error-code"></p>
         </div>
       </div>

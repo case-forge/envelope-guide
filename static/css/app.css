@@ -247,15 +247,33 @@ html:root :is(.drawer-panel, .settings-card, .search-results, .bt-modal-panel, [
   background-color: var(--box-raised);
 }
 
+/* Keyboard focus, on every page: the accent ring. The browser's own ring is near black, 1.05:1 against the dark ground.
+   :where() keeps it weak, so a control that draws its own focus (the home circles, a text box) still does. */
+:where(a, button, summary, [tabindex], [role="button"], input[type="checkbox"], input[type="radio"], input[type="file"], input[type="range"], input[type="color"]):focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* The browser's own scroll bar, cut to a rounded corner at each end, so it sits inside its box instead of squaring it off. border-radius does not
+   reach a box's own bar, so only the four slivers outside the curve are cut away: shadows and focus rings stay. A browser without shape() keeps
+   the square ends. --r is the box's own corner. */
+.overflow-x-auto, .overflow-y-auto, .bt-modal-panel, .bt-picker-list, .bt-rotate-stage, .bt-preview-stage, .bt-rulepicker-list,
+.search-results, #share-modal, #import-modal, .drawer-panel, .lh-history-list, textarea {
+  --r: var(--radius-sm);
+  clip-path: shape(evenodd from -200vmax -200vmax, hline to calc(100% + 200vmax), vline to calc(100% + 200vmax), hline to -200vmax, close,
+    move to calc(100% - var(--r)) 0, hline to 100%, vline to var(--r), arc to calc(100% - var(--r)) 0 of var(--r), close,
+    move to 100% calc(100% - var(--r)), vline to 100%, hline to calc(100% - var(--r)), arc to 100% calc(100% - var(--r)) of var(--r), close,
+    move to var(--r) 100%, hline to 0, vline to calc(100% - var(--r)), arc to var(--r) 100% of var(--r), close,
+    move to 0 var(--r), vline to 0, hline to var(--r), arc to 0 var(--r) of var(--r), close);
+}
+.bt-modal-panel, #share-modal, #import-modal { --r: var(--radius); }
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Without this, a page just past the scroll threshold (privacy, with its
-   long policy text) reserves 15 to 17px for a scrollbar that a shorter page
-   does not, so centred content sits a few pixels further left on the taller
-   page, purely because the available width differs. Reserving the gutter
-   always means every page centres against the same width whatever its own
-   content height. */
-html { scrollbar-gutter: stable; }
+/* A page tall enough to scroll loses 15 to 17px on the right to its scroll bar, so centred content would sit a few pixels further left
+   than on a shorter page. The same width is given on the left while a bar is there, and nothing when there is none, so every page centres
+   on the window and no empty strip shows. */
+html { padding-left: calc(100vw - 100%); }
 
 body {
   background: var(--bg);
@@ -567,6 +585,10 @@ a { color: var(--orange); text-decoration: none; }
 html:root .lh-form .lh-ta textarea:not(:focus, :focus-visible), .lh-form .lh-ta textarea {
   border-style: none !important; background: transparent; box-shadow: none; border-radius: 0;
 }
+
+/* The same accent ticks as Chambers Finder, and the same placeholder colour as every other form. */
+.lh-form input[type="checkbox"] { accent-color: var(--orange); }
+.lh-form ::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
 
 /* This repository's footer: one line linking to the rest of the tools. */
 .sa-footer { margin-top: auto; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); text-align: center; color: var(--text-dim); font-size: var(--fs-label); }

@@ -74,7 +74,7 @@ const quote = (text) => (text.length > 60 ? text.slice(0, 57) + '...' : text);
 function showProblems() {
   const messages = [];
   if (!$('lh-address').value.trim()) {
-    messages.push('Enter an addressee to download or print.');
+    messages.push('Add a name and address before you download or print.');
   }
   const p = lastProblems;
   if (p) {
@@ -88,7 +88,7 @@ function showProblems() {
       messages.push(`A line is wider than the window and will run past its edge: "${quote(p.tooWide[0])}". Shorten it or split it over two lines.`);
     }
     if (p.tooTall) {
-      messages.push(`The window fits ${p.maxLines} lines, blank ones included. Anything after line ${p.maxLines} will print outside it.`);
+      messages.push(`The window fits ${p.maxLines} lines, blank ones included. Anything below line ${p.maxLines} won't show in the window.`);
     }
     if (p.mastheadTooWide?.length) {
       messages.push(`The firm name or strapline is too long for the top of the page and will run off the edge: "${quote(p.mastheadTooWide[0])}". Shorten it.`);
@@ -115,7 +115,7 @@ function updateOutputButtons() {
   const blank = !$('lh-address').value.trim();
   for (const btn of [lhDownloadBtn, lhPrintBtn]) {
     btn.disabled = blank || busy;
-    btn.title = blank ? 'Enter an addressee first' : btn.dataset.title || '';
+    btn.title = blank ? 'Add a name and address first' : btn.dataset.title || '';
   }
 }
 lhDownloadBtn.dataset.title = lhDownloadBtn.title;
